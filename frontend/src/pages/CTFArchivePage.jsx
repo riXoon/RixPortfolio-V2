@@ -575,16 +575,22 @@ const CTFArchivePage = () => {
                   </div>
 
                   <div className="flex flex-col gap-0.5">
-                    {toc.map(page => (
-                      <motion.div key={page.id} variants={tocItemVariants} initial="hidden" animate="visible">
-                        <SidebarItem
-                          page={page}
-                          activePageId={activePageId}
-                          onSelectPage={handleSelectPage}
-                          depth={0}
-                        />
-                      </motion.div>
-                    ))}
+                    {error ? (
+                      <div className="font-mono text-red-400 text-xs px-2">
+                        <span className="text-red-500">✕ ERROR:</span> {error}
+                      </div>
+                    ) : (
+                      toc.map(page => (
+                        <motion.div key={page.id} variants={tocItemVariants} initial="hidden" animate="visible">
+                          <SidebarItem
+                            page={page}
+                            activePageId={activePageId}
+                            onSelectPage={handleSelectPage}
+                            depth={0}
+                          />
+                        </motion.div>
+                      ))
+                    )}
                   </div>
                 </div>
               </motion.aside>
@@ -608,6 +614,23 @@ const CTFArchivePage = () => {
             >
               {loadingPage ? (
                 <BootLoader />
+              ) : error && !documentContent ? (
+                <div className="flex flex-col justify-center items-start h-64 px-2">
+                  <div className="font-mono text-xs space-y-3 text-[#9B72EF]/60">
+                    <p><span className="text-[#9B72EF]/70">$</span> cat writeup.md</p>
+                    <p className="text-red-400 pl-4">✕ Unable to load writeups from GitBook right now.</p>
+                    <p className="pl-4">
+                      <a
+                        href="https://senec4.gitbook.io/ctf-archive"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#9B72EF] underline hover:text-white transition-colors"
+                      >
+                        Open archive directly on GitBook ↗
+                      </a>
+                    </p>
+                  </div>
+                </div>
               ) : !documentContent ? (
                 /* ── Empty state ── */
                 <div className="flex flex-col justify-center items-start h-64 px-2">
