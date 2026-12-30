@@ -3,13 +3,11 @@ const cache = new Map();
 const CACHE_TTL = 1000 * 60 * 15; // 15 minutes
 
 export default async function handler(req, res) {
-  // Add Cache-Control headers so Vercel CDN and the browser can cache the response
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
-
-  const apiKey = process.env.VITE_GITBOOK_API_KEY || process.env.GITBOOK_API_KEY;
-  const spaceId = process.env.VITE_GITBOOK_SPACE_ID || process.env.GITBOOK_SPACE_ID;
+  const apiKey = (process.env.GITBOOK_API_KEY || process.env.VITE_GITBOOK_API_KEY || '').trim();
+  const spaceId = (process.env.GITBOOK_SPACE_ID || process.env.VITE_GITBOOK_SPACE_ID || '').trim();
 
   if (!apiKey || !spaceId) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: 'Missing GitBook API Key or Space ID in environment variables.' });
   }
 
@@ -26,6 +24,7 @@ export default async function handler(req, res) {
   const cacheKey = endpoint;
   const cachedEntry = cache.get(cacheKey);
   if (cachedEntry && Date.now() - cachedEntry.timestamp < CACHE_TTL) {
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
     return res.status(200).json(cachedEntry.data);
   }
 
@@ -38,7 +37,8 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
+      res.setHeader('Cache-Control', 'no-store');
       return res.status(response.status).json({ error: errorData.error?.message || 'Failed to fetch from GitBook API' });
     }
 
@@ -47,8 +47,11 @@ export default async function handler(req, res) {
     // Save to in-memory cache
     cache.set(cacheKey, { timestamp: Date.now(), data });
     
+    // Add Cache-Control headers only on successful responses
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
     return res.status(200).json(data);
   } catch (error) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: error.message });
   }
 }
